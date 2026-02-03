@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Minigame Quiz</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: "Poppins", sans-serif;
+            /* Başlangıç rengi */
+            background: linear-gradient(135deg, #fff9c4, #fbc02d);
+            overflow: hidden;
+            color: #3e2723;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: background 0.8s ease;
+        }
+
+        .heart {
+            position: fixed;
+            bottom: -10px;
+            color: rgba(255, 215, 0, 0.6);
+            font-size: 24px;
+            animation: floatUp 6s linear infinite;
+            z-index: -1;
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(-100vh) rotate(360deg); opacity: 0; }
+        }
+
+        #game-box {
+            width: 90%;
+            max-width: 500px;
+            padding: 35px 25px;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            border-radius: 30px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        h1 { font-size: 18px; margin-bottom: 20px; color: #f57f17; font-weight: 700; letter-spacing: 1px; }
+        #feedback { font-size: 13px; font-weight: 600; color: #afb42b; height: 20px; margin-bottom: 10px; }
+        .question { font-size: 14px; margin-bottom: 30px; font-weight: 500; line-height: 1.7; color: #4e342e; min-height: 110px; font-style: italic; }
+        
+        .options { display: flex; flex-direction: column; gap: 12px; }
+        .btn {
+            padding: 14px;
+            border-radius: 15px;
+            background: #fff;
+            color: #f57f17;
+            font-weight: 700;
+            border: 2px solid #fff9c4;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 13px;
+            text-transform: uppercase;
+        }
+        .btn:hover { background: #fffde7; transform: translateY(-2px); }
+        .btn.correct { background: #66bb6a !important; color: white !important; border-color: #66bb6a !important; }
+        .btn.wrong { background: #ef5350 !important; color: white !important; border-color: #ef5350 !important; }
+
+        #progress-bar { width: 100%; height: 6px; background: rgba(0,0,0,0.05); border-radius: 10px; margin-top: 30px; overflow: hidden; }
+        #progress-fill { width: 0%; height: 100%; background: #fbc02d; transition: width 0.4s ease; }
+
+        #final-screen { display: none; }
+    </style>
+</head>
+<body>
+
+<div id="game-box">
+    <div id="quiz-screen">
+        <h1 id="title">Müzik Testi</h1>
+        <div id="feedback"></div>
+        <p class="question" id="q-text">Sistem entegre ediliyor...</p>
+        <div class="options" id="opt-container"></div>
+        <div id="progress-bar"><div id="progress-fill"></div></div>
+    </div>
+
+    <div id="final-screen">
+        <h1 style="color: #f57f17; font-size: 22px;">Test Başarıyla Tamamlandı 💛</h1>
+        <p style="line-height: 1.8; color: #4e342e; font-size: 15px; margin-top: 20px;">
+            Tebrikler Aşkım, Duman ve DKTT eserlerine dair tüm soruları başarıyla doğruladın. <br><br>
+            </b>
+        </p>
+    </div>
+</div>
+
+<script>
+    // Arka plan gradyanları (15 farklı sarı tonu)
+    const gradients = [
+        "linear-gradient(135deg, #fffde7, #fff9c4)", // 1
+        "linear-gradient(135deg, #fff9c4, #fff59d)", // 2
+        "linear-gradient(135deg, #fff59d, #fff176)", // 3
+        "linear-gradient(135deg, #fff176, #ffee58)", // 4
+        "linear-gradient(135deg, #ffee58, #ffeb3b)", // 5
+        "linear-gradient(135deg, #ffeb3b, #fdd835)", // 6
+        "linear-gradient(135deg, #fdd835, #fbc02d)", // 7
+        "linear-gradient(135deg, #fbc02d, #f9a825)", // 8
+        "linear-gradient(135deg, #f9a825, #f57f17)", // 9
+        "linear-gradient(135deg, #f57f17, #ffcc80)", // 10
+        "linear-gradient(135deg, #ffcc80, #ffb74d)", // 11
+        "linear-gradient(135deg, #ffb74d, #ffa726)", // 12
+        "linear-gradient(135deg, #ffa726, #ff9800)", // 13
+        "linear-gradient(135deg, #ff9800, #fb8c00)", // 14
+        "linear-gradient(135deg, #fb8c00, #f57c00)"  // 15
+    ];
+
+    const questions = [
+    { q: "\"Özledim seni harbiden. Aklıma da düşüverir harbiden.\"", a: ["Senden Daha Güzel", "Madem", "Bal"], c: 2 },
+    { q: "\"Ne zaman düşsem bu yalnızlığa Kitaplar koştu hep yardımıma\"", a: ["Ah", "Madem", "Karanlık"], c: 2 },
+    { q: "\"Eskilerim sarhoşluk eseri. Ama han'fendi, sarhoşluk sebebi.\"", a: ["Hiç", "İstanbul Beyefendisi (BEN😏)", "Yürek"], c: 1 },
+    { q: "\"Oh bilsen gittiğinden beri ne haldeyim. Ah sevdiğim, nolurdu 'Kal' deseydim?\"", a: ["Evgin", "Melek", "Hiç İyi Değilim"], c: 2 },
+    { q: "\"İyisin hoşsun, bir yokuşsun Harbiden baya bi boşsun\"", a: ["Sadece Senin Olmak", "Karanlık", "Dibine Kadar"], c: 2 },
+    { q: "\"Ölmeden son bir defa, belini kavrasam yeter\"", a: ["Bebek", "Köprüaltı", "Yanıbaşımdan"], c: 1 },
+    { q: "\"Büyümem lazım da bilemem nasıl Tek bildiğim içimdeki çocuğu gömdüğüm\"", a: ["#24", "Kırmış Kalbini", "Üzgünüm"], c: 0 },
+    { q: "\"Saçları altın bebek Isırır ısıtır bakışları Dönüp dönüp bakmak gerek.😏💛\"", a: ["Yalan", "Bebek", "Niye"], c: 1 },
+    { q: "\"Başımıza ne geldiyse güzelliğinden Düşemedik bi' milletin dilinden\"", a: ["Madem", "Ah", "Neyin Nesi"], c: 0 },
+    { q: "\"Gittiğinde gündüzüm, gecem bi' hayli şaştı Yalnızım ve ben bu fikre çok yabancılaştım Baktım, sen olmayınca olmuyo'\"", a: ["Kaçar Gider", "Gitme", "Yapma N'olursun"], c: 0 },
+    { q: "\"Bildiğim yalnız duyduğum kadar Bir desen acaba neler var? Aklımda bin türlü soru Bulamadım bir sonunu\"", a: ["Aldattın mı?", "Aldattım", "Yalan"], c: 0 },
+    { q: "\"Karanlık her taraf, kimse yok yanında. Bir sen varsın, bir de o bitmeyen rüyalar...\"", a: ["Karanlık", "Sevdirmeden Gidemezsin", "Islansın"], c: 1 },
+    { q: "\"Enteresan bir şey yapmalıydım Bir şekilde bir yolunu bulmalıydım\"", a: ["Özler Oldum", "Hiç İyi Değilim", "Bebek"], c: 0 },
+    { q: "\"Kokun hala üzerimde, en güzel düşlerimde Ruhumun en içinde, kalbimden bile derinde\"", a: ["Kaçar Gider", "Anlamı Yok", "Sen ve Ben"], c: 2 },
+    { q: "\"Seni gördüm göreli şaşırdım Dolaşırım bir başıma.😏\"", a: ["Kufi", "Elleri Ellerime", "Yarısı Yok"], c: 1 }
+];
+
+    let currentIdx = 0;
+
+    function loadQuestion() {
+        const qData = questions[currentIdx];
+        document.getElementById("q-text").innerText = qData.q;
+        document.getElementById("title").innerText = `Müzikal Veri Analizi: Aşama ${currentIdx + 1}/15`;
+        
+        // Arka plan rengini değiştir
+        document.body.style.background = gradients[currentIdx];
+
+        const container = document.getElementById("opt-container");
+        container.innerHTML = "";
+        
+        qData.a.forEach((opt, i) => {
+            const btn = document.createElement("button");
+            btn.className = "btn";
+            btn.innerText = opt;
+            btn.onclick = () => check(i, btn);
+            container.appendChild(btn);
+        });
+        document.getElementById("progress-fill").style.width = ((currentIdx + 1) / 15) * 100 + "%";
+    }
+
+    function check(idx, btn) {
+        const correctIdx = questions[currentIdx].c;
+        if(idx === correctIdx) {
+            btn.classList.add("correct");
+            document.getElementById("feedback").innerText = "Doğru veri eşleşmesi doğrulandı.";
+            setTimeout(() => {
+                document.getElementById("feedback").innerText = "";
+                currentIdx++;
+                if(currentIdx < questions.length) loadQuestion();
+                else showFinal();
+            }, 650);
+        } else {
+            btn.classList.add("wrong");
+            document.getElementById("feedback").innerText = "Hatalı veri girişi. Tekrar deneyiniz.";
+            setTimeout(() => {
+                btn.classList.remove("wrong");
+                document.getElementById("feedback").innerText = "";
+            }, 500);
+        }
+    }
+
+    function showFinal() {
+        document.getElementById("quiz-screen").style.display = "none";
+        document.getElementById("final-screen").style.display = "block";
+        document.body.style.background = "linear-gradient(135deg, #fbc02d, #f57c00)";
+    }
+
+    setInterval(() => {
+        const heart = document.createElement("div");
+        heart.className = "heart";
+        heart.style.left = Math.random() * 100 + "vw";
+        heart.innerHTML = "💛"; 
+        document.body.appendChild(heart);
+        setTimeout(() => heart.remove(), 7000);
+    }, 850);
+
+    loadQuestion();
+</script>
+</body>
+</html>
